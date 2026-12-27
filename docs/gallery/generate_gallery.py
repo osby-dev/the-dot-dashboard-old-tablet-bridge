@@ -10,7 +10,7 @@ import random
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path(__file__).resolve().parent
-FONT_DIR = Path.home() / "workspace/xoom-mr-coffee/app/assets/fonts"
+FONT_DIR = ROOT.parent.parent / "app/assets/fonts"
 W, H = 1280, 800
 RED = (255, 30, 30)
 WHITE = (245, 245, 242)
@@ -109,6 +109,43 @@ def draw_play(draw, cx, cy, size=12, fill=WHITE):
 def section_label(draw, x, y, text, color=RED):
     draw_text(draw, (x,y), text.upper(), 15, color, True)
 
+DOT_PATTERNS = {
+    "browser": ["   .....   "," ..     .. "," .       . ",".    .    .",
+                ".    .    .",". .. R .. .",".    .    .",".    .    .",
+                " .       . "," ..     .. ","   .....   "],
+    "muse":    ["   .....   "," ..     .. "," .  ...  . ",".  .   .  .",
+                ". .  R  . .",". .     . .",". .  R  . .",".  .   .  .",
+                " .  ...  . "," ..     .. ","   .....   "],
+    "download":["     .     ","     .     ","     .     ","     .     ",
+                "  .  .  .  ","   . . .   ","    ...    ","     R     ",
+                "           ",".         .","..........."],
+    "folder":  ["           "," ....      ",".    ..... ",".         .",
+                ".         .",".    R    .",".         .",".         .",
+                "...........","           ","           "],
+    "github":  [" .       . "," ..     .. ","  .......  "," .       . ",
+                ".  R   R  .",".         ."," .  ...  . ","  .     .  ",
+                "   .. ..   ","    . .    ","    R R    "],
+    "bridge":  ["           ","    ...    ","  ..   ..  "," .       . ",
+                ".         .",".    R    .","...........",". .     . .",
+                ". .     . .",". .     . .","..........."],
+    "play":    ["   ....... "," .         ",".   .      ",".   ..     ",
+                ".   ... R  ",".   ....   ",".   ...    ",".   ..     ",
+                ".   .      "," .         ","   ....... "],
+}
+
+def draw_dot_icon(draw, x, y, size, icon):
+    pattern = DOT_PATTERNS.get(icon, DOT_PATTERNS["browser"])
+    cell = size / 11.0
+    for ry, row in enumerate(pattern):
+        for rx, ch in enumerate(row):
+            if ch == " ":
+                continue
+            cx, cy = x + (rx + .5) * cell, y + (ry + .5) * cell
+            r = max(1.2, cell * .30)
+            draw.ellipse((cx-r, cy-r, cx+r, cy+r),
+                         fill=RED if ch == "R" else WHITE)
+
+
 def dashboard():
     img = background(11, (1020,80), 78)
     d = top_bar(img, "THE DOT DASHBOARD")
@@ -166,14 +203,18 @@ def dashboard():
         draw_text(d, (x+26,456), sub, 19, WHITE, True)
         draw_play(d, x+36, 494, 8, GRAY)
         draw_text(d, (x+54,486), "Reproducir      ↓  Guardar", 16, GRAY)
-    # free panel under music/videos
+    # SHORTCUTS PC under music/videos: 3x2 dot-icon buttons that
+    # open programs/folders/links on the PC (targets stay on PC).
     rounded(d, (424,546,1256,728), 28)
-    section_label(d, 450, 570, "Otro panel libre")
-    draw_text(d, (450,600), "Café, notas, sensores, pendientes…", 28, WHITE, True)
-    draw_text(d, (450,642), "Muse te pregunta qué quieres ver y lo deja montado.", 19, GRAY)
-    for i, label in enumerate(["ventas", "notas", "casa", "ideas"]):
-        x = 450+i*150
-        pill(d, (x,680,x+128,714), label, (30,30,33,255), GRAY, (58,58,60,255), 15, False)
+    section_label(d, 450, 566, "Shortcuts PC")
+    draw_text(d, (1230,566), "toca para abrir en tu PC", 15, GRAY, anchor="ra")
+    shortcuts=[("Navegador","browser"),("Muse","muse"),("Descargas","download"),
+               ("Documentos","folder"),("YouTube","play"),("Carpeta puente","bridge")]
+    for i,(label,icon) in enumerate(shortcuts):
+        x=450+(i%3)*272; y=596+(i//3)*62
+        rounded(d, (x,y,x+256,y+52), 26, (30,30,33,255), (58,58,60,255))
+        draw_dot_icon(d, x+16, y+6, 40, icon)
+        draw_text(d, (x+66,y+26), label, 18, WHITE, True, anchor="lm")
     dots(d, 0)
     return img
 

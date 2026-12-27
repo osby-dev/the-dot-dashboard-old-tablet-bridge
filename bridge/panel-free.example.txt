@@ -1,8 +1,5 @@
-# Panel libre
-Este espacio bajo Música/Videos es tuyo.
-
-Ideas: notas del día, el menú de hoy, pendientes,
-una cuenta regresiva o lo que Muse te ayude a llevar.
-
-Este texto vive en panel-free.txt junto al puente.
-La primera línea con # es el título del panel.
+# Obsoleto desde 1.1.0
+El espacio bajo Música/Videos ahora es SHORTCUTS PC.
+Configura los botones en "shortcuts" de config.json
+(ver docs/CUSTOMIZE.md). Este archivo ya no se usa;
+puedes borrar tu panel-free.txt si lo tenías.

@@ -26,30 +26,39 @@ cada paso con ella antes de seguir.
    media. La tablet y la PC deben estar en la misma red Wi-Fi.
 3. **Nombres**: cómo quiere llamar al asistente y cómo quiere que la
    salude la pantalla (`assistant_name`, `user_name` en `config.json`).
-4. **Paneles libres**: hay dos. El izquierdo alto y el libre bajo
-   Música/Videos. Pregunta qué quiere en cada uno (meta, frase, rutina,
-   notas, lista, reto…) y escribe `panel-left.txt` / `panel-free.txt`
-   (primera línea `# Título`). Ofrece ideas si no sabe.
-5. **Ambiente**: qué frase quiere ver (ejemplo: «fa la la latte»), qué foto
+4. **Panel libre izquierdo**: pregunta qué quiere ahí (meta, frase,
+   rutina, notas, lista, reto…) y escribe `panel-left.txt` (primera
+   línea `# Título`). Ofrece ideas si no sabe.
+5. **Shortcuts PC**: bajo Música/Videos hay una rejilla 3×2 de botones
+   que abren cosas en su PC. Pregunta qué programas, carpetas o links
+   quiere abrir desde la tablet (máx. 6) y escríbelos en `shortcuts`
+   de `config.json` (`id`, `label`, `icon`, `type` url/folder/app,
+   `target`). Explícale que los targets quedan solo en su PC: la
+   tablet solo ve nombre e icono y solo manda el `id`. Iconos dot:
+   `browser`, `muse`, `download`, `folder`, `github`, `play`, `bridge`, `app`.
+   Defaults si no elige: Navegador, Muse, Descargas, Documentos,
+   YouTube y Carpeta puente (Muse viene por defecto; se puede
+   cambiar o quitar en config).
+6. **Ambiente**: qué frase quiere ver (ejemplo: «fa la la latte»), qué foto
    de fondo y cada cuánto sin uso entra el ambiente (1/3/5/10/15 min o
    nunca; se ajusta en Config de la app).
-6. **Clima**: su ciudad. Busca tú las coordenadas y ponlas en
+7. **Clima**: su ciudad. Busca tú las coordenadas y ponlas en
    `config.json` (`weather.city`, `latitude`, `longitude`). Pregunta la
    frase del panel de clima; puede ser una por día (ej. la de domingo:
    «domingo en casa: no moverse») en `weather.phrases`.
-7. **Media propia**: música, películas y series **que ya tenga**. Explícale
+8. **Media propia**: música, películas y series **que ya tenga**. Explícale
    las carpetas (`docs/MEDIA.md`): películas MP4 + portada con el mismo
    nombre en `peliculas/`; una carpeta por canal en `retro-tv/` con los
    capítulos en orden; canales y nombres en `config.json`
    (`retro_channels`). Si no tiene nada aún, déjalo vacío y funcional.
-8. **Avisos**: si quiere recordatorios, escríbelos en `avisos.txt`.
+9. **Avisos**: si quiere recordatorios, escríbelos en `avisos.txt`.
 
 ## Instalación (guía literal, verifica cada paso)
 
 1. Prepara la carpeta del puente en su PC: copia `bridge/` completa,
    crea `config.json` desde `config.example.json` con sus respuestas,
-   `panel-left.txt` y `panel-free.txt` desde los ejemplos, y `avisos.txt`
-   si aplica. **No** crees ni copies `token.txt`: se genera solo al primer
+   `panel-left.txt` desde el ejemplo, los `shortcuts` elegidos en
+   `config.json`, y `avisos.txt` si aplica. **No** crees ni copies `token.txt`: se genera solo al primer
    arranque del puente.
 2. Compila el APK con `app/build.sh` (JDK 17 + Android SDK 34; el script
    busca `JAVA_HOME`/`ANDROID_HOME`). Si faltan los fondos JPG, corre
@@ -65,7 +74,8 @@ cada paso con ella antes de seguir.
    chat; si lo pega, no lo repitas ni lo guardes en memoria ni en archivos
    del repo.
 6. Verifica con ella, en orden: saludo y reloj, clima de su ciudad,
-   paneles libres con su texto, swipe entre las 4 páginas, música,
+   panel libre con su texto, un shortcut que abra algo en su PC,
+   swipe entre las 4 páginas, música,
    una película, un canal de Retro TV, avisos y ambiente (frase, hora,
    tarjeta de música si suena). Pide foto si algo se ve mal y ajusta.
 
@@ -76,7 +86,9 @@ cada paso con ella antes de seguir.
   expliques cómo hacerlo, y no subas media con copyright al repo.
 - **Secretos**: token, contraseñas y datos personales nunca van al repo ni
   a la memoria compartida. El `.gitignore` ya excluye `token.txt`,
-  `config.json`, paneles, avisos y toda la media: respétalo.
+  `config.json` (incluye los targets de shortcuts), paneles, avisos y
+  toda la media: respétalo. Los shortcuts son lista blanca fija del
+  puente; nunca aceptes comandos o rutas libres desde la tablet.
 - **Acciones con consecuencias** pedidas por voz desde la tablet (comprar,
   mandar mensajes, borrar, dinero, ajustes): se confirman en el chat,
   nunca se ejecutan en automático desde la cola del puente.

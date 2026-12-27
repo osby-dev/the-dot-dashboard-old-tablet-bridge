@@ -35,5 +35,49 @@
       "tuesday": "",
       "wednesday": ""
     }
-  }
+  },
+  "shortcuts": [
+    {
+      "id": "navegador",
+      "label": "Navegador",
+      "icon": "browser",
+      "type": "app",
+      "target": "@browser"
+    },
+    {
+      "id": "muse",
+      "label": "Muse",
+      "icon": "muse",
+      "type": "url",
+      "target": "https://muse.ai"
+    },
+    {
+      "id": "descargas",
+      "label": "Descargas",
+      "icon": "download",
+      "type": "folder",
+      "target": "~/Downloads"
+    },
+    {
+      "id": "documentos",
+      "label": "Documentos",
+      "icon": "folder",
+      "type": "folder",
+      "target": "~/Documents"
+    },
+    {
+      "id": "youtube",
+      "label": "YouTube",
+      "icon": "play",
+      "type": "url",
+      "target": "https://youtube.com"
+    },
+    {
+      "id": "carpeta-puente",
+      "label": "Carpeta puente",
+      "icon": "bridge",
+      "type": "folder",
+      "target": "@bridge"
+    }
+  ]
 }

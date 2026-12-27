@@ -58,6 +58,7 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.widget.VideoView;
 
 import org.json.JSONArray;
@@ -107,9 +108,11 @@ import java.util.regex.Pattern;
  * (referencia: Motorola tablet MZ604, KitKat API 19, 1280x800, 1 GB RAM).
  * Una sola Activity, 4 páginas con swipe: Principal, Películas
  * (biblioteca local), Retro TV (canales con series propias) y Avisos.
- * Los paneles libres, textos de ambiente, frase/ciudad del clima y
- * nombres se personalizan desde config.json + panel-*.txt en el
- * puente de la PC (ver docs/CUSTOMIZE.md), sin recompilar.
+ * El panel libre izquierdo, textos de ambiente, frase/ciudad del
+ * clima, nombres y los Shortcuts PC se personalizan desde
+ * config.json + panel-left.txt en el puente de la PC
+ * (ver docs/CUSTOMIZE.md), sin recompilar. Los shortcuts abren
+ * programas/carpetas/links en la PC: la tablet solo manda el id.
  * La voz se graba con AudioRecord y viaja como WAV al puente.
  */
 public class MainActivity extends Activity {
@@ -129,8 +132,8 @@ public class MainActivity extends Activity {
     private final java.util.HashMap<String, String> weatherPhrases =
             new java.util.HashMap<String, String>();
     private TextView panelLeftTitleView;
-    private TextView panelFreeTitleView;
-    private TextView panelFreeView;
+    private LinearLayout shortcutsBox;
+    private TextView shortcutStatusView;
     private TextView replyLabelView;
     private TextView ambientPhraseView;
     private static final int SAMPLE_RATE = 16000;
@@ -518,6 +521,149 @@ public class MainActivity extends Activity {
             paint.setColor(RED);
             canvas.drawCircle(cx, cy, Math.max(dp(5), maxR * 0.13f), paint);
         }
+    }
+
+
+    /** Icono DOT: puntos blancos con acento rojo, dibujado en
+     *  código (sin bitmaps ni logos). Patrones 11x11 por nombre:
+     *  browser, muse, download, folder, github, play, bridge, app. */
+    private class DotIconView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final String[] pattern;
+
+        DotIconView(Context c, String icon) {
+            super(c);
+            pattern = dotPattern(icon);
+        }
+
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            int rows = pattern.length;
+            int cols = pattern[0].length();
+            float cell = Math.min(getWidth() / (float) cols,
+                    getHeight() / (float) rows);
+            float ox = (getWidth() - cell * cols) / 2f;
+            float oy = (getHeight() - cell * rows) / 2f;
+            paint.setStyle(Paint.Style.FILL);
+            for (int y = 0; y < rows; y++) {
+                for (int x = 0; x < cols && x < pattern[y].length(); x++) {
+                    char ch = pattern[y].charAt(x);
+                    if (ch == ' ') continue;
+                    paint.setColor(ch == 'R' ? RED : Color.WHITE);
+                    canvas.drawCircle(ox + (x + 0.5f) * cell,
+                            oy + (y + 0.5f) * cell,
+                            Math.max(1.2f, cell * 0.30f), paint);
+                }
+            }
+        }
+    }
+
+    private static String[] dotPattern(String icon) {
+        if ("muse".equals(icon)) return new String[] {
+            "   .....   ",
+            " ..     .. ",
+            " .  ...  . ",
+            ".  .   .  .",
+            ". .  R  . .",
+            ". .     . .",
+            ". .  R  . .",
+            ".  .   .  .",
+            " .  ...  . ",
+            " ..     .. ",
+            "   .....   ",
+        };
+        if ("download".equals(icon)) return new String[] {
+            "     .     ",
+            "     .     ",
+            "     .     ",
+            "     .     ",
+            "  .  .  .  ",
+            "   . . .   ",
+            "    ...    ",
+            "     R     ",
+            "           ",
+            ".         .",
+            "...........",
+        };
+        if ("folder".equals(icon)) return new String[] {
+            "           ",
+            " ....      ",
+            ".    ..... ",
+            ".         .",
+            ".         .",
+            ".    R    .",
+            ".         .",
+            ".         .",
+            "...........",
+            "           ",
+            "           ",
+        };
+        if ("github".equals(icon)) return new String[] {
+            " .       . ",
+            " ..     .. ",
+            "  .......  ",
+            " .       . ",
+            ".  R   R  .",
+            ".         .",
+            " .  ...  . ",
+            "  .     .  ",
+            "   .. ..   ",
+            "    . .    ",
+            "    R R    ",
+        };
+        if ("play".equals(icon)) return new String[] {
+            "   ....... ",
+            " .         ",
+            ".   .      ",
+            ".   ..     ",
+            ".   ... R  ",
+            ".   ....   ",
+            ".   ...    ",
+            ".   ..     ",
+            ".   .      ",
+            " .         ",
+            "   ....... ",
+        };
+        if ("bridge".equals(icon)) return new String[] {
+            "           ",
+            "    ...    ",
+            "  ..   ..  ",
+            " .       . ",
+            ".         .",
+            ".    R    .",
+            "...........",
+            ". .     . .",
+            ". .     . .",
+            ". .     . .",
+            "...........",
+        };
+        if ("app".equals(icon)) return new String[] {
+            "           ",
+            " .... .... ",
+            ".    .    .",
+            ".  R .    .",
+            ".    .    .",
+            " .... .... ",
+            " .... .... ",
+            ".    .    .",
+            ".    .  R .",
+            ".    .    .",
+            " .... .... ",
+        };
+        // browser (default): anillo de puntos con centro rojo
+        return new String[] {
+            "   .....   ",
+            " ..     .. ",
+            " .       . ",
+            ".    .    .",
+            ".    .    .",
+            ". .. R .. .",
+            ".    .    .",
+            ".    .    .",
+            " .       . ",
+            " ..     .. ",
+            "   .....   ",
+        };
     }
 
     private void loadFonts() {
@@ -2663,24 +2809,30 @@ public class MainActivity extends Activity {
         cards.addView(videosCard,
                 lp(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
 
-        // ---- Panel libre bajo Música/Videos ----
-        // Contenido en panel-free.txt junto al puente (primera
-        // línea «# Título» opcional). Muse pregunta qué poner.
-        LinearLayout panelFreeCard = card(0);
-        panelFreeCard.setPadding(dp(20), dp(10), dp(20), dp(10));
-        panelFreeTitleView = sectionTitle("Panel libre");
-        panelFreeCard.addView(panelFreeTitleView);
-        panelFreeView = bigText(17, Color.argb(225, 255, 255, 255));
-        panelFreeView.setLineSpacing(0, 1.35f);
-        panelFreeView.setText("Este espacio es tuyo: notas, una meta, "
-                + "el menú de hoy, lo que quieras. "
-                + "Se edita en panel-free.txt junto al puente.");
-        ScrollView panelFreeScroll = new ScrollView(this);
-        panelFreeScroll.setVerticalScrollBarEnabled(false);
-        panelFreeScroll.addView(panelFreeView);
-        panelFreeCard.addView(panelFreeScroll, margins(
+        // ---- SHORTCUTS PC bajo Música/Videos ----
+        // Botones que abren programas/carpetas/links en la PC.
+        // La lista (id/label/icon) sale del puente; los targets
+        // viven solo en config.json de la PC y la tablet solo
+        // manda el id. Muse pregunta qué shortcuts quiere cada
+        // persona y los escribe en config.json.
+        LinearLayout shortcutsCard = card(0);
+        shortcutsCard.setPadding(dp(20), dp(10), dp(20), dp(10));
+        LinearLayout shortcutsHeader = new LinearLayout(this);
+        shortcutsHeader.setOrientation(LinearLayout.HORIZONTAL);
+        shortcutsHeader.setGravity(Gravity.CENTER_VERTICAL);
+        shortcutsHeader.addView(sectionTitle("SHORTCUTS PC"),
+                lp(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        shortcutStatusView = bigText(13, GRAY);
+        shortcutStatusView.setSingleLine(true);
+        shortcutStatusView.setText("toca para abrir en tu PC");
+        shortcutsHeader.addView(shortcutStatusView);
+        shortcutsCard.addView(shortcutsHeader);
+        shortcutsBox = new LinearLayout(this);
+        shortcutsBox.setOrientation(LinearLayout.VERTICAL);
+        shortcutsCard.addView(shortcutsBox, margins(
                 lp(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f),
-                0, 10, 0, 0));
+                0, 8, 0, 0));
+        renderShortcuts(defaultShortcuts());
 
         // ---- Barrita de búsqueda/voz superior (v7.6, tipo Google) ----
         // Hasta arriba de todo, primera fila (v7.7): pill delgada con
@@ -2746,7 +2898,7 @@ public class MainActivity extends Activity {
 
         // v7.9: barrita arriba, header dot debajo, tarjetas al final.
         // Panel libre columna alta (488dp); Música/Videos en su
-        // tamaño (300dp) y el segundo panel libre ocupa el espacio
+        // tamaño (300dp) y SHORTCUTS PC ocupa el espacio
         // bajo ellas (178dp + 10 de aire).
         // (14+72+10+140+8+488+12 = 744dp).
         LinearLayout main = new LinearLayout(this);
@@ -2760,7 +2912,7 @@ public class MainActivity extends Activity {
         rightColumn.addView(cards, margins(
                 lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(300), 0f),
                 0, 0, 0, 10));
-        rightColumn.addView(panelFreeCard,
+        rightColumn.addView(shortcutsCard,
                 lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(178), 0f));
         main.addView(rightColumn, lp(0,
                 LinearLayout.LayoutParams.MATCH_PARENT, 2f));
@@ -3546,7 +3698,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---------- dashboard: paneles libres, clima y música ----------
+    // ---------- dashboard: panel libre, shortcuts, clima y música ----------
 
     private void startDashboardRefresh() {
         loadCachedWeather();
@@ -3645,11 +3797,163 @@ public class MainActivity extends Activity {
         return readJsonResponse(conn);
     }
 
-    /** Paneles libres: texto plano en la PC (panel-left.txt y
-     * panel-free.txt). Primera línea «# Título» opcional. */
+    /** Panel libre izquierdo: texto plano en la PC
+     * (panel-left.txt). Primera línea «# Título» opcional. */
     private void fetchPanels() {
         fetchPanel("left", panelLeftTitleView, panelLeftView);
-        fetchPanel("free", panelFreeTitleView, panelFreeView);
+        fetchShortcuts();
+    }
+
+    private JSONArray defaultShortcuts() {
+        JSONArray arr = new JSONArray();
+        String[][] defs = {
+            {"navegador", "Navegador", "browser"},
+            {"muse", "Muse", "muse"},
+            {"descargas", "Descargas", "download"},
+            {"documentos", "Documentos", "folder"},
+            {"youtube", "YouTube", "play"},
+            {"carpeta-puente", "Carpeta puente", "bridge"},
+        };
+        try {
+            for (String[] d : defs) {
+                JSONObject o = new JSONObject();
+                o.put("id", d[0]);
+                o.put("label", d[1]);
+                o.put("icon", d[2]);
+                arr.put(o);
+            }
+        } catch (Exception ignored) { }
+        return arr;
+    }
+
+    /** Rejilla 3x2 de botones grandes con icono DOT + etiqueta. */
+    private void renderShortcuts(JSONArray items) {
+        if (shortcutsBox == null) return;
+        shortcutsBox.removeAllViews();
+        if (items == null || items.length() == 0) {
+            TextView empty = bigText(15, GRAY);
+            empty.setText("Sin shortcuts: pídele a Muse que agregue "
+                    + "programas, carpetas o links en config.json.");
+            shortcutsBox.addView(empty);
+            return;
+        }
+        int count = Math.min(6, items.length());
+        for (int row = 0; row < 2; row++) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            for (int col = 0; col < 3; col++) {
+                int i = row * 3 + col;
+                if (i >= count) {
+                    line.addView(new View(this),
+                            lp(0, dp(56), 1f));
+                    continue;
+                }
+                JSONObject item = items.optJSONObject(i);
+                if (item == null) continue;
+                final String id = item.optString("id", "");
+                final String label = item.optString("label", id);
+                String icon = item.optString("icon", "app");
+                LinearLayout btn = new LinearLayout(this);
+                btn.setOrientation(LinearLayout.HORIZONTAL);
+                btn.setGravity(Gravity.CENTER_VERTICAL);
+                btn.setBackgroundDrawable(new GlassDrawable(false, 28,
+                        Color.argb(46, 255, 255, 255)));
+                btn.setPadding(dp(14), dp(6), dp(10), dp(6));
+                btn.setClickable(true);
+                btn.addView(new DotIconView(this, icon),
+                        margins(lp(dp(40), dp(40), 0f), 0, 0, 10, 0));
+                TextView tv = bigText(16, Color.WHITE);
+                tv.setTypeface(medium());
+                tv.setSingleLine(true);
+                tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                tv.setText(label);
+                btn.addView(tv, lp(0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                btn.setOnClickListener(new View.OnClickListener() {
+                    public void onClick(View v) {
+                        openShortcut(id, label);
+                    }
+                });
+                line.addView(btn, margins(lp(0, dp(56), 1f),
+                        col == 0 ? 0 : 10, 0, 0, 0));
+            }
+            shortcutsBox.addView(line, margins(
+                    lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                            dp(56), 0f),
+                    0, row == 0 ? 0 : 10, 0, 0));
+        }
+    }
+
+    private void fetchShortcuts() {
+        if (ambientActive || token().length() == 0) return;
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    JSONObject resp = getJson("/shortcuts");
+                    final JSONArray items = resp.optJSONArray("shortcuts");
+                    if (items == null) return;
+                    ui.post(new Runnable() {
+                        public void run() { renderShortcuts(items); }
+                    });
+                } catch (Exception e) {
+                    // Puente viejo sin /shortcuts: quedan los
+                    // defaults y al tocar se avisa claro.
+                    ui.post(new Runnable() {
+                        public void run() {
+                            if (shortcutStatusView != null) {
+                                shortcutStatusView.setText(
+                                        "actualiza el puente para shortcuts");
+                            }
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private void openShortcut(final String id, final String label) {
+        if (token().length() == 0) {
+            Toast.makeText(this,
+                    "Configura la dirección y token del puente primero.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (shortcutStatusView != null) {
+            shortcutStatusView.setText("Abriendo en tu PC…");
+        }
+        Toast.makeText(this, "Abriendo en tu PC…",
+                Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() {
+            public void run() {
+                String msg;
+                try {
+                    JSONObject body = new JSONObject();
+                    body.put("id", id);
+                    body.put("token", token());
+                    JSONObject resp = postJson(bridgeUrl() + "/shortcut",
+                            body);
+                    msg = resp.optBoolean("ok", false)
+                            ? "abierto en tu PC: " + label
+                            : resp.optString("error",
+                                    "no pude abrirlo en tu PC");
+                } catch (AuthException e) {
+                    msg = "el puente no aceptó el token; revisa Config";
+                } catch (Exception e) {
+                    msg = "sin respuesta del puente; ¿está actualizado "
+                            + "y abierto en tu PC?";
+                }
+                final String out = msg;
+                ui.post(new Runnable() {
+                    public void run() {
+                        if (shortcutStatusView != null) {
+                            shortcutStatusView.setText(out);
+                        }
+                        Toast.makeText(MainActivity.this, out,
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        }).start();
     }
 
     private void fetchPanel(final String which, final TextView titleView,

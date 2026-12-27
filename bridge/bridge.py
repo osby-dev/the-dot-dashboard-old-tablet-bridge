@@ -6,8 +6,10 @@ Imprime la dirección para la tablet y el token para Config.
 - Responde al instante lo local (hora, fecha, hola).
 - Lo demás va a cola_muse.jsonl; Muse lo lee de esta carpeta y deja
   su respuesta en respuestas/<id>.txt; la tablet la recoge sola.
-- Personalización: config.json (desde config.example.json),
-  panel-left.txt y panel-free.txt junto a este archivo.
+- Personalización: config.json (desde config.example.json) y
+  panel-left.txt junto a este archivo. Shortcuts PC: botones en la
+  tablet que abren programas, carpetas o links en esta PC; los
+  targets viven solo en config.json y la tablet solo manda el id.
 - Media propia: peliculas/, musica/, videos/, wallpapers/ y
   retro-tv/<canal>/ con tus archivos. Nada se descarga de internet.
 """
@@ -16,6 +18,8 @@ import os
 import re
 import secrets
 import socket
+import sys
+import webbrowser
 import threading
 import time
 import urllib.error
@@ -33,8 +37,7 @@ MUSICA = os.path.join(HERE, "musica")
 WALLPAPERS = os.path.join(HERE, "wallpapers")
 PELICULAS = os.path.join(HERE, "peliculas")
 CONFIG_FILE = os.path.join(HERE, "config.json")
-PANEL_FILES = {"left": os.path.join(HERE, "panel-left.txt"),
-               "free": os.path.join(HERE, "panel-free.txt")}
+PANEL_FILES = {"left": os.path.join(HERE, "panel-left.txt")}
 AVISOS_FILE = os.path.join(HERE, "avisos.txt")
 VERSION_FILE = os.path.join(HERE, "version.txt")
 TOKEN_FILE = os.path.join(HERE, "token.txt")
@@ -84,6 +87,176 @@ def get_panel(which):
         title = lines[0].strip().lstrip("#").strip()
         lines = lines[1:]
     return {"title": title, "text": "\n".join(lines).strip()}
+
+
+# ---------- Shortcuts PC ----------
+# Botones en Principal que abren cosas en esta PC. La lista blanca
+# vive en config.json ("shortcuts": id/label/icon/type/target) y el
+# target nunca sale del puente: GET /shortcuts solo manda
+# id/label/icon y POST /shortcut solo recibe el id. Tipos seguros:
+# "url" (http/https), "folder" (carpeta/archivo local) y "app"
+# (programa instalado; "@browser" = navegador del sistema).
+# Sin shell arbitrario: subprocess con lista de argumentos.
+DEFAULT_SHORTCUTS = [
+    {"id": "navegador", "label": "Navegador", "icon": "browser",
+     "type": "app", "target": "@browser"},
+    {"id": "muse", "label": "Muse", "icon": "muse",
+     "type": "url", "target": "https://muse.ai"},
+    {"id": "descargas", "label": "Descargas", "icon": "download",
+     "type": "folder", "target": "~/Downloads"},
+    {"id": "documentos", "label": "Documentos", "icon": "folder",
+     "type": "folder", "target": "~/Documents"},
+    {"id": "youtube", "label": "YouTube", "icon": "play",
+     "type": "url", "target": "https://youtube.com"},
+    {"id": "carpeta-puente", "label": "Carpeta puente", "icon": "bridge",
+     "type": "folder", "target": "@bridge"},
+]
+_SHORTCUT_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
+_SHORTCUT_ICONS = {"browser", "muse", "download", "folder",
+                   "github", "play", "bridge", "app"}
+
+
+def get_shortcuts():
+    """Lista blanca validada desde config.json (máx. 6, rejilla 3x2).
+
+    Sin campo "shortcuts" (o si no es lista) usa los defaults
+    genéricos. Una lista vacía se respeta: sin botones.
+    """
+    cfg = load_config()
+    raw = cfg.get("shortcuts", None)
+    if not isinstance(raw, list):
+        raw = DEFAULT_SHORTCUTS
+    salida = []
+    vistos = set()
+    for item in raw:
+        if not isinstance(item, dict) or len(salida) >= 6:
+            continue
+        sid = str(item.get("id", "")).strip().lower()
+        label = str(item.get("label", "")).strip()
+        icon = str(item.get("icon", "app")).strip().lower()
+        tipo = str(item.get("type", "")).strip().lower()
+        target = str(item.get("target", "")).strip()
+        if (not _SHORTCUT_ID.match(sid) or sid in vistos or not label
+                or tipo not in ("url", "folder", "app") or not target):
+            continue
+        if icon not in _SHORTCUT_ICONS:
+            icon = "app"
+        vistos.add(sid)
+        salida.append({"id": sid, "label": label[:28], "icon": icon,
+                       "type": tipo, "target": target})
+    return salida
+
+
+def public_shortcuts():
+    """Lo único que ve la tablet: id, label e icon. Sin targets."""
+    return [{"id": s["id"], "label": s["label"], "icon": s["icon"]}
+            for s in get_shortcuts()]
+
+
+def public_config():
+    """config.json sin los targets de shortcuts (quedan en la PC)."""
+    cfg = dict(load_config())
+    cfg.pop("shortcuts", None)
+    return cfg
+
+
+def _expand_target(target):
+    if target == "@bridge":
+        return HERE
+    return os.path.expanduser(os.path.expandvars(target))
+
+
+def _launch_path(path):
+    """Abre carpeta/archivo con el manejador del sistema, sin shell."""
+    if sys.platform.startswith("win"):
+        os.startfile(path)  # noqa: S606 - ruta de la lista blanca
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", path])
+    else:
+        subprocess.Popen(["xdg-open", path])
+
+
+def _launch_url(url):
+    if not (url.startswith("http://") or url.startswith("https://")):
+        raise ValueError("solo links http/https")
+    if sys.platform.startswith("win") or sys.platform == "darwin" \
+            or shutil.which("xdg-open"):
+        _launch_path(url)
+    elif not webbrowser.open(url):
+        raise LookupError("no encontré un navegador para abrir el link")
+
+
+def _browser_candidates():
+    home = os.path.expanduser("~")
+    if sys.platform.startswith("win"):
+        bases = [os.environ.get("ProgramFiles", ""),
+                 os.environ.get("ProgramFiles(x86)", ""),
+                 os.path.join(home, "AppData", "Local")]
+        rels = [r"Google\Chrome\Application\chrome.exe",
+                r"Microsoft\Edge\Application\msedge.exe",
+                r"Mozilla Firefox\firefox.exe"]
+        return [os.path.join(b, r) for b in bases if b for r in rels]
+    if sys.platform == "darwin":
+        return ["/Applications/Google Chrome.app",
+                "/Applications/Safari.app",
+                "/Applications/Firefox.app"]
+    return [shutil.which(n) or "" for n in
+            ("google-chrome", "chromium", "chromium-browser",
+             "firefox", "xdg-open")]
+
+
+def _launch_app(target):
+    """Abre un programa instalado. "@browser" = navegador del sistema."""
+    if target == "@browser":
+        for cand in _browser_candidates():
+            if cand and os.path.exists(cand):
+                if sys.platform == "darwin":
+                    subprocess.Popen(["open", "-a", cand])
+                elif sys.platform.startswith("win"):
+                    os.startfile(cand)  # noqa: S606
+                else:
+                    subprocess.Popen([cand])
+                return
+        if webbrowser.open("about:blank"):
+            return
+        raise LookupError("no encontré un navegador en esta PC")
+    path = _expand_target(target)
+    if os.path.exists(path):
+        if sys.platform == "darwin" and path.endswith(".app"):
+            subprocess.Popen(["open", "-a", path])
+        elif sys.platform.startswith("win"):
+            os.startfile(path)  # noqa: S606
+        else:
+            subprocess.Popen([path])
+        return
+    exe = shutil.which(target)
+    if exe:
+        subprocess.Popen([exe])
+        return
+    if sys.platform == "darwin":
+        # Nombre de app instalada, ej. "Google Chrome".
+        subprocess.Popen(["open", "-a", target])
+        return
+    raise LookupError("no encontré ese programa en esta PC")
+
+
+def open_shortcut(sid):
+    """Abre el shortcut de la lista blanca. ValueError si el id no
+    existe; LookupError si el target no está en esta PC."""
+    for s in get_shortcuts():
+        if s["id"] == sid:
+            if s["type"] == "url":
+                _launch_url(s["target"])
+            elif s["type"] == "folder":
+                path = _expand_target(s["target"])
+                if not os.path.exists(path):
+                    raise LookupError(
+                        "esa carpeta no existe en esta PC: " + s["label"])
+                _launch_path(path)
+            else:
+                _launch_app(s["target"])
+            return s
+    raise ValueError("shortcut no configurado: " + str(sid)[:40])
 
 
 def lan_ip():
@@ -747,12 +920,14 @@ class Handler(BaseHTTPRequestHandler):
             if not self._authorized((q.get("token") or [""])[0]):
                 return self._json({"error": "token"}, 401)
             self._serve_wallpaper((q.get("file") or [""])[0])
-        elif u.path in ("/config", "/panel"):
+        elif u.path in ("/config", "/panel", "/shortcuts"):
             q = parse_qs(u.query)
             if not self._authorized((q.get("token") or [""])[0]):
                 return self._json({"error": "token"}, 401)
             if u.path == "/config":
-                self._json(load_config())
+                self._json(public_config())
+            elif u.path == "/shortcuts":
+                self._json({"shortcuts": public_shortcuts()})
             else:
                 self._json(get_panel((q.get("which") or [""])[0]))
         elif u.path == "/avisos":
@@ -869,11 +1044,30 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length) or b"{}")
         except ValueError:
             data = {}
-        if not self._authorized(str(data.get("token", ""))):
+        if not self._authorized(str(data.get("token", ""))
+                                or (parse_qs(u.query).get("token")
+                                    or [""])[0]):
             print(f"[{datetime.now():%H:%M:%S}] Token rechazado "
                   f"(header={self.headers.get('X-Tablet-Token')!r} "
                   f"cuerpo={data.get('token')!r})", flush=True)
             return self._json({"error": "token"}, 401)
+        if u.path == "/shortcut":
+            sid = str(data.get("id", "")).strip().lower()
+            try:
+                s = open_shortcut(sid)
+            except ValueError as e:
+                return self._json({"ok": False, "error": str(e)}, 400)
+            except LookupError as e:
+                return self._json({"ok": False, "error": str(e)}, 404)
+            except OSError as e:
+                return self._json(
+                    {"ok": False,
+                     "error": "no pude abrirlo en esta PC: " + str(e)},
+                    500)
+            print(f"[{datetime.now():%H:%M:%S}] Shortcut abierto: "
+                  f"{s['id']} ({s['label']})", flush=True)
+            return self._json({"ok": True, "id": s["id"],
+                               "label": s["label"]})
         if u.path == "/ask":
             text = str(data.get("text", "")).strip()
             local = local_answer(text)
@@ -909,7 +1103,9 @@ if __name__ == "__main__":
     print("  PUENTE THE DOT DASHBOARD (déjame abierto)")
     print(f"  En la tablet, Config -> dirección:  http://{ip}:{PORT}")
     print(f"  Token (Config):  {TOKEN}")
-    print("  Personaliza: config.json + panel-left.txt + panel-free.txt")
+    print("  Personaliza: config.json + panel-left.txt")
+    print("  Shortcuts PC: %d botones (targets solo en config.json)"
+          % len(get_shortcuts()))
     print("  Películas propias: MP4 en peliculas/ + portada JPG/PNG mismo nombre")
     print("  Retro TV: tus series en retro-tv/<canal>/ (canales en config.json)")
     print("  Música: MP3/M4A en musica/ + portada JPG/PNG mismo nombre")

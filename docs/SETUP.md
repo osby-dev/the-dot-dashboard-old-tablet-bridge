@@ -16,10 +16,9 @@ La ruta fácil: pega el link del repo en Muse y deja que te guíe
 Copia la carpeta `bridge/` a tu PC (ej. `Documentos/TheDotDashboard/`).
 Dentro, crea tus archivos desde los ejemplos:
 
-- `config.example.json` → `config.json` con tus nombres, ciudad y canales
-  (ver [CUSTOMIZE.md](CUSTOMIZE.md)).
+- `config.example.json` → `config.json` con tus nombres, ciudad, canales
+  y shortcuts PC (ver [CUSTOMIZE.md](CUSTOMIZE.md)).
 - `panel-left.example.txt` → `panel-left.txt`
-- `panel-free.example.txt` → `panel-free.txt`
 - `avisos.example.txt` → `avisos.txt` (opcional)
 
 Pon tu media en `peliculas/`, `musica/`, `videos/`, `wallpapers/` y
@@ -65,7 +64,8 @@ permitir «orígenes desconocidos»: acéptalo solo para esta instalación.
 
 Abre **The Dot Dashboard | old tablet bridge | MUSE PROJECT**, toca **Config** y escribe la dirección y el token
 que imprimió el puente. Elige cada cuánto sin uso entra el modo ambiente y
-guarda. Deben cargar saludo, clima, paneles, música y avisos.
+guarda. Deben cargar saludo, clima, panel libre, shortcuts, música y
+avisos. Toca un shortcut y confirma que se abre en tu PC.
 
 ## Problemas comunes
 

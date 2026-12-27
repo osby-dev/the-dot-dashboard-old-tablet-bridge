@@ -3,8 +3,10 @@
 Repo: `the-dot-dashboard-old-tablet-bridge`
 
 Revive una tablet Android vieja y conviértela en una pantalla de escritorio
-con Muse: reloj, clima de tu ciudad, paneles libres que tú defines, música,
-tus películas, una Retro TV con tus propias series, avisos y modo ambiente.
+con Muse: reloj, clima de tu ciudad, un panel libre que tú defines,
+Shortcuts PC para abrir programas/carpetas/links de tu computadora desde
+la tablet, música, tus películas, una Retro TV con tus propias series,
+avisos y modo ambiente.
 
 > **¿Tienes Muse?** Pega el link de este repo en tu chat de Muse y dile
 > «quiero montar esto en mi tablet». Muse lee `AGENTS.md` y te guía paso a
@@ -18,9 +20,10 @@ tus películas, una Retro TV con tus propias series, avisos y modo ambiente.
 Cuatro páginas con swipe (desliza o usa las flechas/puntitos de abajo):
 
 1. **Principal** — barrita para hablar/escribir a Muse, saludo, reloj,
-   panel de clima con tu ciudad y tu frase, **dos paneles libres** que tú
+   panel de clima con tu ciudad y tu frase, **un panel libre** que tú
    defines (una meta, notas, tu rutina, lo que quieras), música y videos
-   de tu PC.
+   de tu PC, y **Shortcuts PC**: 6 botones con iconos dot que abren
+   programas, carpetas o links en tu computadora (tú eliges cuáles).
 2. **Películas** — tu biblioteca local estilo catálogo: portadas, seguir
    viendo y reproducción desde tu PC. Tú pones tus propios archivos.
 3. **Retro TV** — una TV CRT con canales: cada canal es una carpeta con
@@ -70,9 +73,11 @@ Casi todo vive en archivos simples junto al puente (ver
 
 - `config.json` — nombre del asistente, tu nombre, frase de ambiente,
   ciudad y coordenadas del clima, frase del panel de clima (por día de la
-  semana si quieres, ej. la de domingo) y canales de Retro TV.
-- `panel-left.txt` / `panel-free.txt` — los dos paneles libres. Primera
-  línea `# Título`, el resto es el texto.
+  semana si quieres, ej. la de domingo), canales de Retro TV y tus
+  `shortcuts` (programas/carpetas/links que abre la tablet en tu PC;
+  los targets viven solo en este archivo, la tablet solo manda el id).
+- `panel-left.txt` — el panel libre izquierdo. Primera línea
+  `# Título`, el resto es el texto.
 - `avisos.txt` — un recordatorio por línea: `HH:MM | texto`.
 - Carpetas `peliculas/`, `musica/`, `videos/`, `wallpapers/` y
   `retro-tv/<canal>/` con **tus propios archivos** (ver
@@ -108,8 +113,9 @@ valide TLS.
 
 **The Dot Dashboard | old tablet bridge | MUSE PROJECT** turns an old Android tablet (reference:
 Motorola Xoom MZ604, KitKat 4.4.4, 1280×800, 1 GB RAM) into a desk display
-powered by Muse: clock, local weather for your city, two free panels you
-define, music, your own movie library, a Retro TV with channels made from
+powered by Muse: clock, local weather for your city, a free panel you
+define, PC shortcuts that open programs/folders/links on your computer
+from the tablet, music, your own movie library, a Retro TV with channels made from
 your own series, reminders, and a lightweight ambient mode. A small Python
 bridge on your PC serves your files over your home network. Paste this
 repo's link into Muse and it will walk you through setup and customization

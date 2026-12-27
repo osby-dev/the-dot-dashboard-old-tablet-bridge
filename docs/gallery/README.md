@@ -3,7 +3,7 @@
 Imágenes de demostración del dashboard (1280×800), referenciadas desde el
 README principal:
 
-- `dashboard.png` — página Principal con paneles libres, clima y música
+- `dashboard.png` — página Principal con panel libre, Shortcuts PC, clima y música
 - `ambiente.png` — modo ambiente con frase, hora y tarjeta de música
 - `clima.png` — panel de clima con frase configurable
 - `peliculas.png` — biblioteca local estilo catálogo
