@@ -48,8 +48,8 @@
       "id": "muse",
       "label": "Muse",
       "icon": "muse",
-      "type": "url",
-      "target": "https://muse.ai"
+      "type": "app",
+      "target": "@muse-app"
     },
     {
       "id": "descargas",

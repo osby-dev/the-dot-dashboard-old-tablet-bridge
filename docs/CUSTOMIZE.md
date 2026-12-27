@@ -55,8 +55,19 @@ abren cosas **en tu PC**. Se configuran en `shortcuts` de
 
 - `type`: `url` (solo http/https), `folder` (carpeta o archivo local,
   acepta `~/...`) o `app` (programa instalado: ruta completa, nombre
-  en el PATH, nombre de app en macOS, o `@browser` para el navegador
-  del sistema). `@bridge` como target de carpeta = carpeta del puente.
+  en el PATH, nombre de app en macOS, `@browser` para el navegador
+  del sistema o `@muse-app` para la app Muse). `@bridge` como
+  target de carpeta = carpeta del puente.
+- **Muse, app o web (a tu elección)**: el shortcut Muse puede abrir
+  la **app** (`"type": "app", "target": "@muse-app"`: en Windows busca
+  el paquete instalado Facebook.Muse y lo abre por su AUMID; en Mac
+  abre Muse.app; si no encuentra la app, cae a la web) o la **web**
+  (`"type": "url", "target": "https://muse.ai"`). Muse te pregunta
+  «¿Muse app o Muse web?» al montar tu tablet y escribe tu elección.
+  Si `@muse-app` no detecta tu instalación en Windows, pon tu propio
+  AUMID como target: `"shell:AppsFolder\\Facebook.Muse_<hash>!App"`
+  (el hash sale del nombre de la carpeta del paquete en
+  `C:\\Program Files\\WindowsApps`), o la ruta a tu `Muse.lnk`/`.exe`.
 - `icon`: `browser`, `muse`, `download`, `folder`, `github`, `play`,
   `bridge` o `app` (puntos blancos con acento rojo, sin logos).
 - **Seguridad**: los `target` viven solo en tu PC. La tablet recibe
@@ -64,8 +75,9 @@ abren cosas **en tu PC**. Se configuran en `shortcuts` de
   puente valida contra esta lista blanca con tu token y nunca ejecuta
   comandos libres. Sin campo `shortcuts` usa los defaults (Navegador,
   Muse, Descargas, Documentos, YouTube, Carpeta puente); lista
-  vacía `[]` = sin botones. Muse (https://muse.ai) viene por
-  defecto en los shortcuts; cámbialo o quítalo en `config.json`.
+  vacía `[]` = sin botones. Muse viene por defecto abriendo la app
+  si está instalada (`@muse-app`); si prefieres la web, cámbialo a
+  `"type": "url", "target": "https://muse.ai"`, o quítalo.
 - Pídele a Muse que te pregunte qué quieres abrir y lo escriba por ti;
   reinicia el puente tras editar `config.json`.
 

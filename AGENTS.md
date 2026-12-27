@@ -37,8 +37,15 @@ cada paso con ella antes de seguir.
    tablet solo ve nombre e icono y solo manda el `id`. Iconos dot:
    `browser`, `muse`, `download`, `folder`, `github`, `play`, `bridge`, `app`.
    Defaults si no elige: Navegador, Muse, Descargas, Documentos,
-   YouTube y Carpeta puente (Muse viene por defecto; se puede
-   cambiar o quitar en config).
+   YouTube y Carpeta puente. **Pregunta explícitamente «¿Muse app o
+   Muse web?»**: si elige app escribe `"type": "app",
+   "target": "@muse-app"` (abre la app Muse instalada; en Windows
+   detecta el paquete Facebook.Muse por AUMID y solo cae a la web
+   si no está); si elige web escribe `"type": "url",
+   "target": "https://muse.ai"`. Si `@muse-app` no detecta su
+   instalación, ayúdala a poner su AUMID propio
+   (`shell:AppsFolder\Facebook.Muse_<hash>!App`) o la ruta a su
+   acceso directo. Muse se puede cambiar o quitar en config.
 6. **Ambiente**: qué frase quiere ver (ejemplo: «fa la la latte»), qué foto
    de fondo y cada cuánto sin uso entra el ambiente (1/3/5/10/15 min o
    nunca; se ajusta en Config de la app).

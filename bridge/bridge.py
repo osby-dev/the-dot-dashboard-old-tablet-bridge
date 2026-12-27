@@ -13,6 +13,7 @@ Imprime la dirección para la tablet y el token para Config.
 - Media propia: peliculas/, musica/, videos/, wallpapers/ y
   retro-tv/<canal>/ con tus archivos. Nada se descarga de internet.
 """
+import glob
 import json
 import os
 import re
@@ -95,13 +96,14 @@ def get_panel(which):
 # target nunca sale del puente: GET /shortcuts solo manda
 # id/label/icon y POST /shortcut solo recibe el id. Tipos seguros:
 # "url" (http/https), "folder" (carpeta/archivo local) y "app"
-# (programa instalado; "@browser" = navegador del sistema).
+# (programa instalado; "@browser" = navegador del sistema,
+# "@muse-app" = app Muse instalada, con caída a la web).
 # Sin shell arbitrario: subprocess con lista de argumentos.
 DEFAULT_SHORTCUTS = [
     {"id": "navegador", "label": "Navegador", "icon": "browser",
      "type": "app", "target": "@browser"},
     {"id": "muse", "label": "Muse", "icon": "muse",
-     "type": "url", "target": "https://muse.ai"},
+     "type": "app", "target": "@muse-app"},
     {"id": "descargas", "label": "Descargas", "icon": "download",
      "type": "folder", "target": "~/Downloads"},
     {"id": "documentos", "label": "Documentos", "icon": "folder",
@@ -205,8 +207,90 @@ def _browser_candidates():
              "firefox", "xdg-open")]
 
 
+
+def _find_muse_windows():
+    """App Muse de Windows: ("lnk", ruta) / ("aumid", id) / None.
+
+    Es un paquete MSIX (Facebook.Muse) normalmente sin acceso
+    directo: el AUMID se deriva de su carpeta en WindowsApps.
+    """
+    starts = [
+        os.path.join(os.environ.get("APPDATA", ""), "Microsoft",
+                     "Windows", "Start Menu", "Programs"),
+        os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"),
+                     "Microsoft", "Windows", "Start Menu", "Programs"),
+        os.path.join(os.path.expanduser("~"), "Desktop"),
+    ]
+    for root in starts:
+        if root and os.path.isdir(root):
+            for lnk in glob.glob(os.path.join(root, "**", "Muse.lnk"),
+                                 recursive=True):
+                return ("lnk", lnk)
+    wa = os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"),
+                      "WindowsApps")
+    pkgs = []
+    for d in glob.glob(os.path.join(wa, "Facebook.Muse_*__*")):
+        if not os.path.isdir(d):
+            continue
+        identity, _, publisher = os.path.basename(d).rpartition("__")
+        identity = identity.split("_")[0]
+        if identity != "Facebook.Muse" or not publisher:
+            continue
+        try:
+            with open(os.path.join(d, "AppxManifest.xml"),
+                      encoding="utf-8", errors="ignore") as f:
+                if 'Id="App"' not in f.read(20000):
+                    continue
+        except OSError:
+            pass
+        try:
+            mtime = os.path.getmtime(d)
+        except OSError:
+            mtime = 0
+        pkgs.append((mtime, f"{identity}_{publisher}!App"))
+    if pkgs:
+        pkgs.sort(reverse=True)
+        return ("aumid", pkgs[0][1])
+    return None
+
+
+def _launch_muse_app():
+    """@muse-app: abre la app Muse instalada; si no está, la web."""
+    if sys.platform.startswith("win"):
+        found = _find_muse_windows()
+        if found:
+            kind, value = found
+            if kind == "lnk":
+                os.startfile(value)  # noqa: S606
+            else:
+                subprocess.Popen(
+                    ["explorer.exe", "shell:AppsFolder\\" + value])
+            return
+    elif sys.platform == "darwin":
+        if os.path.isdir("/Applications/Muse.app"):
+            subprocess.Popen(["open", "-a", "Muse"])
+            return
+    else:
+        exe = shutil.which("muse")
+        if exe:
+            subprocess.Popen([exe])
+            return
+    _launch_url("https://muse.ai")
+
 def _launch_app(target):
-    """Abre un programa instalado. "@browser" = navegador del sistema."""
+    r"""Abre un programa instalado. "@browser" = navegador del sistema,
+    "@muse-app" = app Muse (web si no está instalada). También acepta
+    un AUMID propio de Windows: "shell:AppsFolder\\<id>"."""
+    if target == "@muse-app":
+        _launch_muse_app()
+        return
+    if target.startswith("shell:AppsFolder\\"):
+        aumid = target[len("shell:AppsFolder\\"):]
+        if not sys.platform.startswith("win") or not re.match(
+                r"^[A-Za-z0-9._-]+![A-Za-z0-9._-]+$", aumid):
+            raise ValueError("AUMID no válido: " + aumid[:60])
+        subprocess.Popen(["explorer.exe", target])
+        return
     if target == "@browser":
         for cand in _browser_candidates():
             if cand and os.path.exists(cand):
