@@ -1,0 +1,8 @@
+# Panel libre
+Este espacio bajo Música/Videos es tuyo.
+
+Ideas: notas del día, el menú de hoy, pendientes,
+una cuenta regresiva o lo que Muse te ayude a llevar.
+
+Este texto vive en panel-free.txt junto al puente.
+La primera línea con # es el título del panel.

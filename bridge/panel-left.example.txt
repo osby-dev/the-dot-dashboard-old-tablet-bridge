@@ -1,0 +1,8 @@
+# Panel libre
+Pídele a Muse qué poner aquí.
+
+Ideas: tu meta de la semana, una frase que te guste,
+tu rutina, una lista corta o el reto que estés siguiendo.
+
+Este texto vive en panel-left.txt junto al puente.
+La primera línea con # es el título del panel.

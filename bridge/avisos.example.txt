@@ -1,0 +1,3 @@
+# Un aviso por línea: HH:MM | texto (la hora es opcional)
+09:00 | Revisar la agenda del día
+18:30 | Regar las plantas

@@ -1,0 +1,47 @@
+# Secretos y datos personales: nunca al repo
+bridge/token.txt
+bridge/config.json
+bridge/panel-left.txt
+bridge/panel-free.txt
+bridge/avisos.txt
+bridge/cola_muse.jsonl
+bridge/respuestas/*
+!bridge/respuestas/.gitkeep
+bridge/audios/*
+!bridge/audios/.gitkeep
+*.keystore
+
+# Media de cada persona (películas, series, música, fotos)
+bridge/peliculas/*
+!bridge/peliculas/.gitkeep
+bridge/musica/*
+!bridge/musica/.gitkeep
+bridge/videos/*
+!bridge/videos/.gitkeep
+bridge/wallpapers/*
+!bridge/wallpapers/.gitkeep
+bridge/retro-tv/*/*
+!bridge/retro-tv/*/.gitkeep
+bridge/retro-tv-cache/
+*.mp4
+*.mkv
+*.m4v
+*.avi
+*.mov
+*.webm
+*.mp3
+*.m4a
+*.wav
+*.m3u
+*.m3u8
+
+# Build y binarios generados
+app/build/
+*.apk
+*.idsig
+__pycache__/
+*.pyc
+
+# Cachés locales
+cache-*/
+.DS_Store

@@ -1,0 +1,39 @@
+{
+  "project_name": "The Dot Dashboard | old tablet bridge | MUSE PROJECT",
+  "ambient_phrase": "fa la la latte",
+  "assistant_name": "Muse",
+  "retro_channels": [
+    {
+      "folder": "canal-02",
+      "name": "Canal 02",
+      "number": 2
+    },
+    {
+      "folder": "canal-03",
+      "name": "Canal 03",
+      "number": 3
+    },
+    {
+      "folder": "canal-04",
+      "name": "Canal 04",
+      "number": 4
+    }
+  ],
+  "user_name": "",
+  "weather": {
+    "city": "Tu ciudad",
+    "city_short": "",
+    "latitude": null,
+    "longitude": null,
+    "phrase": "",
+    "phrases": {
+      "friday": "",
+      "monday": "",
+      "saturday": "",
+      "sunday": "domingo en casa: no moverse",
+      "thursday": "",
+      "tuesday": "",
+      "wednesday": ""
+    }
+  }
+}
